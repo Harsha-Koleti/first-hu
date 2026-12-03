@@ -1,4 +1,4 @@
-name: Hello World Pipeline
+name: Hello World
 
 on:
   workflow_dispatch:
@@ -10,9 +10,3 @@ jobs:
     steps:
       - name: Print Hello World
         run: echo "Hello World!"
-
-      - name: Display Hostname
-        run: hostname
-
-      - name: Display Current Directory
-        run: pwd
