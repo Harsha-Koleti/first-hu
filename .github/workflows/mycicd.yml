@@ -1,4 +1,4 @@
-name: Hello World
+name: first-cicd
 
 on:
   workflow_dispatch:
