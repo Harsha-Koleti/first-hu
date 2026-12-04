@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  AWS_REGION: us-east-2
+  AWS_REGION: us-east-1
   IMAGE_NAME: node-app
   IMAGE_TAG: latest
   ECR_REGISTRY: public.ecr.aws/n0c5k2z8
@@ -21,11 +21,13 @@ jobs:
       - name: Checkout source code
         uses: actions/checkout@v4
 
-      - name: Configure AWS credentials
+      - name: Configure AWS credentials using OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::179746986386:role/gitconnectivity
+          role-to-assume: arn:aws:iam::179746986386:role/github-actions-role
           aws-region: ${{ env.AWS_REGION }}
+          audience: sts.amazonaws.com
+          role-session-name: GitHubActionsSession
 
       - name: Verify AWS authentication
         run: aws sts get-caller-identity
@@ -47,9 +49,9 @@ jobs:
         run: |
           docker push $ECR_REGISTRY/$IMAGE_NAME:$IMAGE_TAG
 
-      - name: Print published image URI
+      - name: Print Docker image URI
         run: |
-          echo "Image successfully pushed:"
+          echo "Docker image pushed successfully"
           echo "$ECR_REGISTRY/$IMAGE_NAME:$IMAGE_TAG"
 
       - name: Logout from ECR
