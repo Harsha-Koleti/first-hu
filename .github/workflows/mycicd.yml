@@ -3,10 +3,55 @@ name: first-cicd
 on:
   workflow_dispatch:
 
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  IMAGE_NAME: node-app
+  IMAGE_TAG: latest
+  ECR_REGISTRY: public.ecr.aws/n0c5k2z8
+
 jobs:
-  hello-world:
+  docker-build-push:
     runs-on: self-hosted
 
     steps:
-      - name: Print Hello World
-        run: echo "Hello World!"
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::179746986386:role/github-actions-role
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Verify AWS authentication
+        run: aws sts get-caller-identity
+
+      - name: Authenticate to Amazon ECR Public
+        run: |
+          aws ecr-public get-login-password --region $AWS_REGION | \
+          docker login --username AWS --password-stdin public.ecr.aws
+
+      - name: Build Docker image
+        run: |
+          docker build -f Dockerfile -t $IMAGE_NAME:$IMAGE_TAG .
+
+      - name: Tag Docker image
+        run: |
+          docker tag $IMAGE_NAME:$IMAGE_TAG $ECR_REGISTRY/$IMAGE_NAME:$IMAGE_TAG
+
+      - name: Push Docker image to ECR
+        run: |
+          docker push $ECR_REGISTRY/$IMAGE_NAME:$IMAGE_TAG
+
+      - name: Print published image URI
+        run: |
+          echo "Image successfully pushed:"
+          echo "$ECR_REGISTRY/$IMAGE_NAME:$IMAGE_TAG"
+
+      - name: Logout from ECR
+        if: always()
+        run: docker logout public.ecr.aws
