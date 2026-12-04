@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  AWS_REGION: us-east-1
+  AWS_REGION: us-east-2
   IMAGE_NAME: node-app
   IMAGE_TAG: latest
   ECR_REGISTRY: public.ecr.aws/n0c5k2z8
