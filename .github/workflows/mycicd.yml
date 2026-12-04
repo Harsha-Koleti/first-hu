@@ -48,12 +48,8 @@ jobs:
       - name: Authenticate to Amazon ECR Public
         id: ecr-login
         run: |
-<<<<<<< HEAD
           aws ecr-public get-login-password --region $ECR_REGION | \
           docker login --username AWS --password-stdin public.ecr.aws
-=======
-          aws ecr-public get-login-password --region us-east-2 | docker login --username AWS --password-stdin public.ecr.aws
->>>>>>> 5c97c7fec5e1718c02978e4833697de914649aae
 
       - name: Build Docker image
         run: |
@@ -68,10 +64,5 @@ jobs:
           docker push $ECR_REGISTRY/$IMAGE_NAME:$IMAGE_TAG
 
       - name: Logout from ECR
-<<<<<<< HEAD
         if: ${{ always() && steps.ecr-login.outcome == 'success' }}
         run: docker logout public.ecr.aws
-=======
-        if: always()
-        run: docker logout public.ecr.aws
->>>>>>> 5c97c7fec5e1718c02978e4833697de914649aae
