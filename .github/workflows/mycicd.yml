@@ -2,10 +2,8 @@ name: first-cicd
 
 on:
   workflow_dispatch:
-
-permissions:
-  id-token: write
-  contents: read
+  push:
+    branches: [main]
 
 env:
   AWS_REGION: us-east-2
@@ -13,46 +11,44 @@ env:
   IMAGE_TAG: latest
   ECR_REGISTRY: public.ecr.aws/n0c5k2z8
 
+permissions:
+  id-token: write
+  contents: read
+
 jobs:
-  docker-build-push:
+  AssumeRoleAndBuildDocker:
     runs-on: self-hosted
 
     steps:
-      - name: Checkout source code
+      - name: Git clone the repository
         uses: actions/checkout@v4
 
-      - name: Configure AWS credentials using OIDC
+      - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::179746986386:role/github-actions-role
+          role-session-name: GitHub_to_AWS_via_FederatedOIDC
           aws-region: ${{ env.AWS_REGION }}
-          audience: sts.amazonaws.com
-          role-session-name: GitHubActionsSession
 
-      - name: Verify AWS authentication
-        run: aws sts get-caller-identity
+      - name: STS GetCallerIdentity
+        run: |
+          aws sts get-caller-identity
 
       - name: Authenticate to Amazon ECR Public
         run: |
-          aws ecr-public get-login-password --region $AWS_REGION | \
-          docker login --username AWS --password-stdin public.ecr.aws
+          aws ecr-public get-login-password --region us-east-1 | docker login --username AWS --password-stdin public.ecr.aws
 
       - name: Build Docker image
         run: |
-          docker build -f Dockerfile -t $IMAGE_NAME:$IMAGE_TAG .
+          docker build -t node-app .
 
       - name: Tag Docker image
         run: |
-          docker tag $IMAGE_NAME:$IMAGE_TAG $ECR_REGISTRY/$IMAGE_NAME:$IMAGE_TAG
+          docker tag node-app:latest public.ecr.aws/n0c5k2z8/node-app:latest
 
       - name: Push Docker image to ECR
         run: |
-          docker push $ECR_REGISTRY/$IMAGE_NAME:$IMAGE_TAG
-
-      - name: Print Docker image URI
-        run: |
-          echo "Docker image pushed successfully"
-          echo "$ECR_REGISTRY/$IMAGE_NAME:$IMAGE_TAG"
+          docker push public.ecr.aws/n0c5k2z8/node-app:latest
 
       - name: Logout from ECR
         if: always()
