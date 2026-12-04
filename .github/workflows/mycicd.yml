@@ -7,6 +7,7 @@ on:
 
 env:
   AWS_REGION: us-east-2
+  ECR_REGION: us-east-2
   IMAGE_NAME: node-app
   IMAGE_TAG: latest
   ECR_REGISTRY: public.ecr.aws/n0c5k2z8
@@ -19,6 +20,10 @@ jobs:
   AssumeRoleAndBuildDocker:
     runs-on: self-hosted
 
+    defaults:
+      run:
+        shell: bash
+
     steps:
       - name: Git clone the repository
         uses: actions/checkout@v4
@@ -29,27 +34,35 @@ jobs:
           role-to-assume: arn:aws:iam::179746986386:role/gitconnectivity
           role-session-name: GitHub_to_AWS_via_FederatedOIDC
           aws-region: ${{ env.AWS_REGION }}
+          audience: sts.amazonaws.com
+          retry-max-attempts: 2
 
       - name: STS GetCallerIdentity
+        run: aws sts get-caller-identity
+
+      - name: Verify Docker installation
         run: |
-          aws sts get-caller-identity
+          docker --version
+          docker info
 
       - name: Authenticate to Amazon ECR Public
+        id: ecr-login
         run: |
-          aws ecr-public get-login-password --region us-east-1 | docker login --username AWS --password-stdin public.ecr.aws
+          aws ecr-public get-login-password --region $ECR_REGION | \
+          docker login --username AWS --password-stdin public.ecr.aws
 
       - name: Build Docker image
         run: |
-          docker build -t node-app .
+          docker build -f Dockerfile -t $IMAGE_NAME:$IMAGE_TAG .
 
       - name: Tag Docker image
         run: |
-          docker tag node-app:latest public.ecr.aws/n0c5k2z8/node-app:latest
+          docker tag $IMAGE_NAME:$IMAGE_TAG $ECR_REGISTRY/$IMAGE_NAME:$IMAGE_TAG
 
       - name: Push Docker image to ECR
         run: |
-          docker push public.ecr.aws/n0c5k2z8/node-app:latest
+          docker push $ECR_REGISTRY/$IMAGE_NAME:$IMAGE_TAG
 
       - name: Logout from ECR
-        if: always()
+        if: ${{ always() && steps.ecr-login.outcome == 'success' }}
         run: docker logout public.ecr.aws
